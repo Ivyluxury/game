@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JC2503 Project Report – Li Xiaoying</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #efe4db;
+            color: #2b1f18;
+            margin: 0;
+            padding: 32px 20px;
+            line-height: 1.6;
+        }
+        .report-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fffcf9;
+            border-radius: 32px;
+            padding: 40px 44px;
+            box-shadow: 0 18px 30px -10px rgba(100, 60, 35, 0.08);
+        }
+        h1 {
+            font-size: 2.4rem;
+            color: #3e2c23;
+            border-bottom: 3px solid #c8aa97;
+            padding-bottom: 12px;
+            margin-top: 0;
+        }
+        h2 {
+            font-size: 1.6rem;
+            color: #5a3f2f;
+            margin-top: 28px;
+            border-left: 5px solid #c8a48b;
+            padding-left: 16px;
+        }
+        h3 {
+            font-size: 1.25rem;
+            color: #5e4636;
+            margin-top: 20px;
+        }
+        p, li {
+            color: #3f2e23;
+        }
+        ul {
+            padding-left: 24px;
+        }
+        .diagram {
+            background: #fbf6f1;
+            border: 1px solid #ecd9cc;
+            border-radius: 20px;
+            padding: 24px;
+            margin: 24px 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+        }
+        .client-box, .server-box {
+            background: #fff;
+            border: 2px solid #c8aa97;
+            border-radius: 16px;
+            padding: 16px 24px;
+            min-width: 140px;
+            text-align: center;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .arrow-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .arrow {
+            font-size: 1.5rem;
+            color: #8c6e5c;
+        }
+        .event-list {
+            font-size: 0.9rem;
+            color: #4f382a;
+        }
+        .ref-list {
+            font-size: 0.95rem;
+        }
+        footer {
+            text-align: center;
+            margin-top: 36px;
+            color: #8b6f5e;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+<div class="report-container">
+    <h1>JC2503 Project Report</h1>
+    <p><strong>Student:</strong> Li Xiaoying (50099023) · <strong>Date:</strong> May 2026</p>
+
+    <h2>1. Website Structure and Design</h2>
+    <p>
+        For this project, I built three interconnected webpages: a Home page, an About page, and a Game page.
+        I used the Home page to briefly introduce who I am, while the About page gives more detail about
+        my educational background and personal interests. The Game page hosts my multiplayer block puzzle application.
+    </p>
+    <p>
+        To keep the site visually consistent, I designed a shared navigation bar at the top of every page,
+        and I made sure the current page is always highlighted. I chose a warm coffee-inspired colour palette
+        — cream backgrounds, mocha brown text, and darker accent tones — because I found it easy to keep
+        the design unified with a small set of complementary colours.
+    </p>
+    <p>
+        For styling, I wrote a shared stylesheet called <code>index.css</code> for the overall layout
+        and a separate <code>game.css</code> for the game page. I also added responsive media queries
+        so that the pages display reasonably on phones and tablets. I ran both my HTML and CSS through
+        the W3C validators, and they passed without any errors or warnings.
+    </p>
+
+    <h2>2. Game Application Design</h2>
+    <h3>2.1 Game Rules</h3>
+    <p>
+        The game takes place on a 4×4 grid with 16 unique blocks. I created these blocks by combining
+        four shapes (circle, square, triangle, star) with four colours (red, blue, green, yellow),
+        so no two blocks are exactly the same.
+    </p>
+    <p>
+        To join, a player enters a display name and gets added to the back of the turn queue.
+        When it is my turn, the server picks a random block from the shared pool and shows it only to me.
+        I then click an empty cell on the board to place it.
+    </p>
+    <p>
+        After I place a block, if it forms a straight line of three or more blocks that share the same shape
+        or the same colour — horizontally, vertically, or diagonally — those blocks are cleared from the board
+        and returned to the pool. I earn one point for each block removed.
+        If the entire grid fills up, the current player receives a 16-point jackpot,
+        the board is cleared, and a fresh pool is generated.
+    </p>
+    <p>
+        I also handled player departure: if someone disconnects or takes longer than 60 seconds on their turn,
+        the server removes them automatically so the game can carry on smoothly.
+    </p>
+
+    <h3>2.2 Client-Server Communication Design</h3>
+    <p>
+        I built the game backend with Node.js, Express, and Socket.IO to support real-time communication.
+        When designing the architecture, I decided to keep all critical game state — the board, the block pool,
+        the player list, the current turn, and the scores — on the server side.
+        The client only renders the interface and sends user actions, which helps me avoid cheating
+        and prevents the game state from going out of sync.
+    </p>
+
+    <div class="diagram">
+        <div class="client-box">Client (Browser)</div>
+        <div class="arrow-group">
+            <div><span class="arrow">➡️</span> <span class="event-list">joinGame, placeBlock</span></div>
+            <div><span class="arrow">⬅️</span> <span class="event-list">gameState, yourTurn, scoreEarned,<br>message, kicked</span></div>
+        </div>
+        <div class="server-box">Server (Node.js + Socket.IO)</div>
+    </div>
+
+    <p><strong>Main event flow:</strong></p>
+    <ul>
+        <li>
+            <strong>joinGame:</strong>
+            When a player joins, the server assigns them an ID, initialises their score,
+            updates the player list, and broadcasts the new game state to everyone.
+        </li>
+        <li>
+            <strong>yourTurn:</strong>
+            This event is sent only to the player whose turn it is. It tells them which random block
+            they can place and starts their countdown.
+        </li>
+        <li>
+            <strong>placeBlock:</strong>
+            After the client sends the chosen cell position, the server checks that the move is valid,
+            updates the board, runs the line-clearing check, and then moves to the next player.
+        </li>
+        <li>
+            <strong>gameState:</strong>
+            Whenever something changes in the game, the server broadcasts this event.
+            Every client re-renders its interface based on this single source of truth.
+        </li>
+        <li>
+            <strong>Disconnect and timeout:</strong>
+            If a player leaves or their time runs out, the server returns any unused block to the pool
+            and adjusts the turn order so the game continues without interruption.
+        </li>
+    </ul>
+    <p>
+        This approach follows a standard client–server separation commonly used in real-time multiplayer web applications.
+    </p>
+
+    <h2>3. Reflection: Challenges and Lessons Learned</h2>
+    <p>
+        The most challenging part of this project for me was implementing the line-clearing logic.
+        At first, I often missed diagonal cases, and I also ran into problems where scores were counted
+        more than once for overlapping lines. By printing the board state to the console during testing,
+        I managed to find and fix these issues step by step.
+    </p>
+    <p>
+        Another tricky area was handling what happens when a player leaves halfway through the game.
+        I needed to work out whether the leaving player was the current one and then adjust the turn index
+        and the timer accordingly. This experience taught me that keeping related logic in one dedicated function
+        makes it much easier to maintain and debug than spreading it across multiple event handlers.
+    </p>
+    <p>
+        Through this project, I also came to appreciate why the server should act as the single authority
+        over the game state. Early on, I tried letting the client update part of the state directly,
+        but that quickly led to synchronisation problems. Once I switched to relying entirely on the server's
+        <code>gameState</code> broadcasts, the client-side code became noticeably cleaner and more reliable.
+    </p>
+
+    <h2>4. References</h2>
+    <ul class="ref-list">
+        <li>Socket.IO official documentation – <em>socket.io/docs/v4/</em></li>
+        <li>Express.js guide – <em>expressjs.com</em></li>
+        <li>MDN Web Docs – <em>developer.mozilla.org</em></li>
+    </ul>
+
+    <h2>5. Generative AI Acknowledgement</h2>
+    <p>
+        While writing this report, I used a generative AI tool to help proofread and polish the language
+        of some sentences. All of the design decisions, the functionality, and the code for this project
+        were developed by me independently. The AI was not used to generate substantial portions
+        of either the report or the application code.
+    </p>
+
+    <footer>
+        <p>© 2026 Li Xiaoying · JC2503 Assignment · University of Aberdeen</p>
+    </footer>
+</div>
+</body>
+</html>
